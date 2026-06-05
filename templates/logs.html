@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Car Finder — לוגים{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h1 style="margin: 0;">לוגים</h1>
+    <div class="actions">
+        <a href="{{ url_for('logs_page') }}" class="btn btn-outline btn-sm">רענן</a>
+        <form method="POST" action="{{ url_for('clear_logs') }}" class="inline" onsubmit="return confirm('לנקות את הלוגים?')">
+            <button type="submit" class="btn btn-danger btn-sm">נקה לוגים</button>
+        </form>
+    </div>
+</div>
+
+{% if scraper_status %}
+<div class="card" style="margin-bottom: 16px;">
+    <div class="status-bar" style="display: flex; gap: 20px; font-size: 14px;">
+        <div>
+            <strong>סטטוס:</strong>
+            {% if scraper_status.running %}
+            <span class="badge badge-active">רץ</span>
+            {% else %}
+            <span class="badge badge-paused">לא פעיל</span>
+            {% endif %}
+        </div>
+        {% if scraper_status.last_run %}
+        <div><strong>סריקה אחרונה:</strong> {{ scraper_status.last_run }}</div>
+        {% endif %}
+        {% if scraper_status.interval %}
+        <div><strong>תדירות:</strong> כל {{ scraper_status.interval }} דקות</div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<div class="card" style="padding: 0;">
+    {% if log_lines %}
+    <pre style="padding: 16px; font-size: 12px; line-height: 1.6; overflow-x: auto; max-height: 600px; overflow-y: auto; direction: ltr; text-align: left; margin: 0; background: #1e1e1e; color: #d4d4d4; border-radius: 12px;">{% for line in log_lines %}{{ line }}
+{% endfor %}</pre>
+    {% else %}
+    <div class="empty">
+        <p>אין לוגים עדיין. לוגים יופיעו כאן אחרי הסריקה הראשונה.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

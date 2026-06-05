@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Car Finder — התראות{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h1 style="margin: 0;">היסטוריית התראות</h1>
+    <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 13px; color: #666; white-space: nowrap;">מיון:</span>
+        <select id="sort-select" style="padding: 6px 12px; font-size: 13px; border-radius: 8px; border: 1px solid #ddd; min-width: 160px;"
+                onchange="window.location.href='{{ url_for('alerts_page') }}?sort=' + this.value">
+            {% for opt in sort_options %}
+            <option value="{{ opt.value }}" {% if opt.value == sort %}selected{% endif %}>{{ opt.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+{% if alerts %}
+{% for alert in alerts %}
+{% set d = alert.detail %}
+{% set score = alert.score %}
+<div class="card" style="border-right: 4px solid {{ '#4caf50' if score == 'GREEN' else '#ffc107' if score == 'YELLOW' else '#ef5350' if score == 'RED' else '#9e9e9e' }};">
+    <div class="alert-header" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <button class="fav-btn" data-listing="{{ alert.listing_id }}"
+                    style="background: none; border: none; cursor: pointer; font-size: 20px; padding: 0; line-height: 1;"
+                    title="{% if alert.favorited %}הסר ממועדפים{% else %}הוסף למועדפים{% endif %}">
+                {{ '★' if alert.favorited else '☆' }}
+            </button>
+            <div>
+                <span style="font-size: 18px; font-weight: bold;">
+                    {{ d.get('manufacturer', {}).get('text', '?') }}
+                    {{ d.get('model', {}).get('text', '?') }}
+                    {{ d.get('subModel', {}).get('text', '') }}
+                </span>
+                <span style="color: #666; margin-right: 8px;">{{ d.get('year', '?') }}</span>
+            </div>
+        </div>
+        <div class="alert-badges" style="display: flex; gap: 8px; align-items: center;">
+            {% if score == 'GREEN' %}
+            <span class="badge badge-green">🟢 מתאים</span>
+            {% elif score == 'YELLOW' %}
+            <span class="badge badge-yellow">🟡 לבדיקה</span>
+            {% elif score == 'RED' %}
+            <span class="badge badge-red">🔴 לא מתאים</span>
+            {% endif %}
+            {% if alert.alert_type == 'price_change' %}
+            <span class="badge" style="background: #e3f2fd; color: #1565c0;">ירידת מחיר</span>
+            {% else %}
+            <span class="badge" style="background: #f3e5f5; color: #7b1fa2;">חדש</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div style="margin-bottom: 10px;">
+        {% if alert.alert_type == 'price_change' and alert.price_before %}
+        <span style="text-decoration: line-through; color: #999; font-size: 14px;">{{ "{:,}".format(alert.price_before) }} ₪</span>
+        <span style="color: #d32f2f; margin: 0 4px;">←</span>
+        {% endif %}
+        <span style="font-size: 18px; font-weight: bold; color: {% if alert.alert_type == 'price_change' %}#2e7d32{% else %}#1a1a1a{% endif %};">
+            {{ "{:,}".format(alert.price_after) if alert.price_after else '?' }} ₪
+        </span>
+    </div>
+
+    <div style="font-size: 13px; color: #666; margin-bottom: 12px;">
+        {{ "{:,}".format(d.get('km', 0)) if d.get('km') else '?' }} ק"מ ·
+        {{ d.get('hand', {}).get('text', '?') }} ·
+        {{ d.get('gearBox', {}).get('text', '?') }} ·
+        {{ d.get('engineType', {}).get('text', '?') }} ·
+        {{ d.get('color', {}).get('text', '?') }}
+    </div>
+
+    {% if alert.gemini_analysis %}
+    <details style="margin-bottom: 12px;">
+        <summary style="cursor: pointer; font-size: 13px; color: #1976d2; font-weight: 500;">ניתוח AI</summary>
+        <div style="background: #fafafa; border-radius: 8px; padding: 12px; margin-top: 8px; font-size: 13px; line-height: 1.7; color: #444; white-space: pre-line;">{{ alert.gemini_analysis }}</div>
+    </details>
+    {% endif %}
+
+    <div class="alert-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <a href="https://www.yad2.co.il/vehicles/item/{{ alert.yad2_id }}" target="_blank"
+           class="btn btn-primary btn-sm">צפה ביד2 →</a>
+        <span style="font-size: 12px; color: #999;">{{ alert.created_at }} · {{ alert.search_name }}</span>
+    </div>
+</div>
+{% endfor %}
+
+{% if total_pages > 1 %}
+<div class="pagination">
+    {% if page > 1 %}
+    <a href="{{ url_for('alerts_page', page=page-1, sort=sort) }}" class="btn btn-outline btn-sm">→ הקודם</a>
+    {% endif %}
+    <span style="padding: 5px 12px; font-size: 13px; color: #666;">עמוד {{ page }} מתוך {{ total_pages }}</span>
+    {% if page < total_pages %}
+    <a href="{{ url_for('alerts_page', page=page+1, sort=sort) }}" class="btn btn-outline btn-sm">הבא ←</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="card empty">
+    <p>אין התראות עדיין. התראות יופיעו כאן אחרי הסריקה הראשונה.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<style>
+.fav-btn { color: #ccc; transition: color 0.15s; }
+.fav-btn:hover { color: #f9a825; }
+.fav-btn.active { color: #f9a825; }
+
+@media (max-width: 640px) {
+    .alert-header {
+        flex-direction: column;
+        gap: 8px;
+    }
+    .alert-badges {
+        align-self: flex-start;
+    }
+    .alert-footer {
+        flex-direction: column;
+        gap: 8px;
+        align-items: flex-start !important;
+    }
+}
+</style>
+<script>
+document.querySelectorAll('.fav-btn').forEach(btn => {
+    if (btn.textContent.trim() === '★') btn.classList.add('active');
+    btn.addEventListener('click', async () => {
+        const id = btn.dataset.listing;
+        try {
+            const res = await fetch(`/listing/${id}/favorite`, {
+                method: 'POST',
+                headers: {'X-Requested-With': 'XMLHttpRequest'},
+                redirect: 'error'  // fail on redirects (e.g. session expired → /login)
+            });
+            if (!res.ok) throw new Error(res.status);
+            const ct = res.headers.get('content-type') || '';
+            if (!ct.includes('json')) throw new Error('not json');
+            const data = await res.json();
+            btn.textContent = data.favorited ? '★' : '☆';
+            btn.title = data.favorited ? 'הסר ממועדפים' : 'הוסף למועדפים';
+            btn.classList.toggle('active', data.favorited);
+        } catch (e) {
+            // Visual feedback that the save failed
+            btn.style.color = '#ef5350';
+            setTimeout(() => { btn.style.color = ''; }, 1500);
+        }
+    });
+});
+</script>
+{% endblock %}

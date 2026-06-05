@@ -1,0 +1,13 @@
+.env
+yad2.md
+data/
+__pycache__/
+*.pyc
+venv/
+logs/
+*.db
+*.key
+*.key.pub
+*.pem
+.DS_Store
+.claude/

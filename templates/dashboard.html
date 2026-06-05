@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Car Finder — חיפושים{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h1 style="margin: 0;">חיפושים שמורים</h1>
+    <div class="actions">
+        {% if scraper_running %}
+        <span class="badge badge-active" style="margin-left: 8px;">סורק</span>
+        <form method="POST" action="{{ url_for('stop_scrape') }}" class="inline">
+            <button type="submit" class="btn btn-danger btn-sm">■ עצור סריקה</button>
+        </form>
+        {% else %}
+        <form method="POST" action="{{ url_for('trigger_scrape') }}" class="inline">
+            <button type="submit" class="btn btn-outline btn-sm">▶ הפעל סריקה</button>
+        </form>
+        {% endif %}
+        <form method="POST" action="{{ url_for('reset_scraper') }}" class="inline"
+              onsubmit="return confirm('לאפס את כל תהליכי הסריקה?')">
+            <button type="submit" class="btn btn-outline btn-sm" style="color: #c62828; border-color: #ef9a9a;" title="הורג את כל תהליכי Chrome/Xvfb ומנקה נעילות">⟳ איפוס</button>
+        </form>
+        <a href="{{ url_for('add_search_page') }}" class="btn btn-primary">+ חיפוש חדש</a>
+    </div>
+</div>
+
+<!-- Scrape status & interval control -->
+<div class="card" style="padding: 16px 20px; margin-bottom: 20px;">
+    <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+        <span style="font-size: 14px; font-weight: 500; color: #333; white-space: nowrap;">⏱ תדירות סריקה:</span>
+        <form method="POST" action="{{ url_for('update_interval') }}" style="display: flex; align-items: center; gap: 10px; margin: 0;">
+            <select name="interval" style="width: auto; padding: 6px 12px; font-size: 14px; border-radius: 8px; border: 1px solid #ddd;" onchange="this.form.submit()">
+                {% for opt in interval_options %}
+                <option value="{{ opt.value }}" {% if opt.value == current_interval %}selected{% endif %}>{{ opt.label }}</option>
+                {% endfor %}
+            </select>
+            <noscript><button type="submit" class="btn btn-outline btn-sm">שמור</button></noscript>
+        </form>
+    </div>
+    <div class="status-bar" style="display: flex; gap: 24px; margin-top: 10px; font-size: 13px; color: #666;">
+        <div>
+            <span style="font-weight: 500; color: #444;">סריקה אחרונה:</span>
+            {% if last_scrape %}
+            <span class="scan-time" data-utc="{{ last_scrape }}">{{ last_scrape[:16]|replace('T', ' ') }}</span>
+            {% else %}
+            <span style="color: #999;">טרם בוצעה</span>
+            {% endif %}
+        </div>
+        <div>
+            <span style="font-weight: 500; color: #444;">סריקה הבאה:</span>
+            {% if next_scrape %}
+            <span class="scan-time" data-utc="{{ next_scrape }}">{{ next_scrape[:16]|replace('T', ' ') }}</span>
+            {% else %}
+            <span style="color: #999;">—</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% block extra_scripts %}
+<script>
+// Convert UTC timestamps to local time for display
+document.querySelectorAll('.scan-time').forEach(el => {
+    const utc = el.dataset.utc;
+    if (!utc) return;
+    const d = new Date(utc + 'Z');
+    if (isNaN(d)) return;
+    const pad = n => String(n).padStart(2, '0');
+    el.textContent = `${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+});
+</script>
+{% endblock %}
+
+{% if searches %}
+<div class="card table-wrap" style="padding: 0; overflow: hidden;">
+    <table>
+        <thead>
+            <tr>
+                <th>שם</th>
+                <th>פילטרים</th>
+                <th>סטטוס</th>
+                <th>פעולות</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in searches %}
+            <tr>
+                <td style="font-weight: 500;">{{ s.name }}</td>
+                <td style="font-size: 13px; color: #666;">{{ s.filters_display }}</td>
+                <td>
+                    {% if s.active %}
+                    <span class="badge badge-active">פעיל</span>
+                    {% else %}
+                    <span class="badge badge-paused">מושהה</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="actions">
+                        <a href="{{ url_for('edit_search_page', search_id=s.id) }}" class="btn btn-outline btn-sm">ערוך</a>
+                        <form method="POST" action="{{ url_for('toggle_search_route', search_id=s.id) }}" class="inline">
+                            <button type="submit" class="btn btn-outline btn-sm">
+                                {% if s.active %}השהה{% else %}הפעל{% endif %}
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ url_for('delete_search_route', search_id=s.id) }}" class="inline"
+                              onsubmit="return confirm('למחוק את החיפוש?')">
+                            <button type="submit" class="btn btn-danger btn-sm">מחק</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card empty">
+    <p>אין חיפושים שמורים עדיין</p>
+    <a href="{{ url_for('add_search_page') }}" class="btn btn-primary" style="margin-top: 12px;">+ הוסף חיפוש ראשון</a>
+</div>
+{% endif %}
+{% endblock %}

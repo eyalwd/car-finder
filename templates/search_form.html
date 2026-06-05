@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Car Finder — {% if search %}עריכת{% else %}חיפוש חדש{% endif %}{% endblock %}
+
+{% block content %}
+<h1>{% if search %}עריכת חיפוש{% else %}חיפוש חדש{% endif %}</h1>
+
+<div class="card">
+    <form method="POST">
+        <div class="form-group">
+            <label for="name">שם החיפוש</label>
+            <input type="text" id="name" name="name" placeholder="למשל: רכב היברידי עד 55K"
+                   value="{{ search.name if search else '' }}" required>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="manufacturer">יצרן</label>
+                <select id="manufacturer" name="manufacturer">
+                    <option value="">הכל</option>
+                    {% for mfr in manufacturers %}
+                    <option value="{{ mfr.id }}" {% if filters.get('manufacturer') == mfr.id %}selected{% endif %}>
+                        {{ mfr.text }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="model">דגם</label>
+                <select id="model" name="model" {% if not filters.get('manufacturer') %}disabled{% endif %}>
+                    <option value="">הכל</option>
+                    {% if models %}
+                    {% for mdl in models %}
+                    <option value="{{ mdl.id }}" {% if filters.get('model') == mdl.id %}selected{% endif %}>
+                        {{ mdl.text }}
+                    </option>
+                    {% endfor %}
+                    {% endif %}
+                </select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="yearFrom">שנה מ-</label>
+                <select id="yearFrom" name="yearFrom">
+                    <option value="">הכל</option>
+                    {% for y in range(2026, 1999, -1) %}
+                    <option value="{{ y }}" {% if filters.get('yearFrom') == y|string %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="yearTo">שנה עד</label>
+                <select id="yearTo" name="yearTo">
+                    <option value="">הכל</option>
+                    {% for y in range(2026, 1999, -1) %}
+                    <option value="{{ y }}" {% if filters.get('yearTo') == y|string %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="priceFrom">מחיר מ-</label>
+                <input type="number" id="priceFrom" name="priceFrom" placeholder="0"
+                       value="{{ filters.get('price', '').split('-')[0] if filters.get('price') and filters.get('price').split('-')[0] else '0' }}">
+            </div>
+            <div class="form-group">
+                <label for="priceTo">מחיר עד</label>
+                <input type="number" id="priceTo" name="priceTo" placeholder="1,000,000"
+                       value="{{ filters.get('price', '').split('-')[1] if filters.get('price') and '-' in filters.get('price', '') and filters.get('price').split('-')[1] else '1000000' }}">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="kmFrom">ק"מ מ-</label>
+                <input type="number" id="kmFrom" name="kmFrom" placeholder="0"
+                       value="{{ filters.get('km', '').split('-')[0] if filters.get('km') and filters.get('km').split('-')[0] else '0' }}">
+            </div>
+            <div class="form-group">
+                <label for="kmTo">ק"מ עד</label>
+                <input type="number" id="kmTo" name="kmTo" placeholder="500,000"
+                       value="{{ filters.get('km', '').split('-')[1] if filters.get('km') and '-' in filters.get('km', '') and filters.get('km').split('-')[1] else '500000' }}">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="hand">יד מקסימלית</label>
+                <select id="hand" name="hand">
+                    <option value="">לא משנה</option>
+                    <option value="0-1" {% if filters.get('hand') == '0-1' %}selected{% endif %}>עד יד 1 (0 + ראשונה)</option>
+                    <option value="0-2" {% if filters.get('hand') == '0-2' %}selected{% endif %}>עד יד 2</option>
+                    <option value="0-3" {% if filters.get('hand') == '0-3' %}selected{% endif %}>עד יד 3</option>
+                    <option value="0-4" {% if filters.get('hand') == '0-4' %}selected{% endif %}>עד יד 4</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="gearBox">גיר</label>
+                <select id="gearBox" name="gearBox">
+                    <option value="">הכל</option>
+                    <option value="102" {% if filters.get('gearBox') == '102' %}selected{% endif %}>אוטומטי</option>
+                    <option value="101" {% if filters.get('gearBox') == '101' %}selected{% endif %}>ידני</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>סוג מנוע</label>
+            {% set selected_engines = filters.get('engineType', '').split(',') if filters.get('engineType') else [] %}
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px;">
+                {% for eid, elabel in [("1101", "בנזין"), ("1102", "דיזל"), ("2101", "היברידי"), ("1103", "חשמלי"), ("2102", "היברידי דיזל")] %}
+                <label style="display: flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer;">
+                    <input type="checkbox" name="engineType" value="{{ eid }}"
+                           {% if eid in selected_engines %}checked{% endif %}
+                           style="width: auto; accent-color: #1976d2;">
+                    {{ elabel }}
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="area">אזור</label>
+                <select id="area" name="area">
+                    <option value="">הכל</option>
+                    <option value="25" {% if filters.get('area') == '25' %}selected{% endif %}>חיפה והסביבה</option>
+                    <option value="2" {% if filters.get('area') == '2' %}selected{% endif %}>תל אביב</option>
+                    <option value="19" {% if filters.get('area') == '19' %}selected{% endif %}>השרון</option>
+                    <option value="41" {% if filters.get('area') == '41' %}selected{% endif %}>ירושלים</option>
+                    <option value="101" {% if filters.get('area') == '101' %}selected{% endif %}>צפון</option>
+                    <option value="43" {% if filters.get('area') == '43' %}selected{% endif %}>דרום</option>
+                    <option value="75" {% if filters.get('area') == '75' %}selected{% endif %}>מרכז</option>
+                </select>
+            </div>
+            <div class="form-group"></div>
+        </div>
+
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+            <button type="submit" class="btn btn-primary">
+                {% if search %}שמור שינויים{% else %}צור חיפוש{% endif %}
+            </button>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline">ביטול</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const vehicleData = {{ vehicle_data_json|safe }};
+
+const mfrSelect = document.getElementById('manufacturer');
+const modelSelect = document.getElementById('model');
+const savedModel = '{{ filters.get("model", "") }}';
+
+mfrSelect.addEventListener('change', function() {
+    modelSelect.innerHTML = '<option value="">הכל</option>';
+    const mfrId = this.value;
+    if (mfrId && vehicleData[mfrId]) {
+        modelSelect.disabled = false;
+        const models = vehicleData[mfrId].models;
+        for (const [id, text] of Object.entries(models)) {
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = text;
+            if (id === savedModel) opt.selected = true;
+            modelSelect.appendChild(opt);
+        }
+    } else {
+        modelSelect.disabled = true;
+    }
+});
+</script>
+{% endblock %}
